@@ -16,8 +16,7 @@ export async function run() {
     supabase
       .from('user_profiles')
       .select('id, full_name, display_name, email')
-      .eq('is_active', true)
-      .eq('exclude_from_reminders', false),
+      .eq('is_active', true),
     supabase.from('user_roles').select('user_id').eq('role', 'director'),
   ])
 

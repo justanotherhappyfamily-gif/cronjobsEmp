@@ -61,7 +61,7 @@ export async function run() {
   ] = await Promise.all([
     supabase
       .from('user_profiles')
-      .select('id, full_name, display_name, email, department_id, joining_date, is_active, exclude_from_reminders')
+      .select('id, full_name, display_name, email, department_id, joining_date, is_active')
       .eq('is_active', true),
     supabase.from('departments').select('id, name'),
     supabase.from('user_roles').select('user_id, role'),
@@ -176,7 +176,7 @@ export async function run() {
   let autoResolvedCount = 0
 
   for (const emp of profiles) {
-    if (!emp.email || emp.exclude_from_reminders || isFounderEmail(emp.email) || exemptExecIds.has(emp.id)) {
+    if (!emp.email || isFounderEmail(emp.email) || exemptExecIds.has(emp.id)) {
       continue
     }
 

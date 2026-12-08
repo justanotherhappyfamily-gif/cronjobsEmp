@@ -11,7 +11,7 @@ export async function run() {
 
   const { data: recordsRaw, error } = await supabase
     .from('attendance')
-    .select('id, user_id, clock_in, user_profiles!attendance_user_id_fkey(full_name, email, exclude_from_reminders)')
+    .select('id, user_id, clock_in, user_profiles!attendance_user_id_fkey(full_name, email)')
     .eq('work_date', today)
     .not('clock_in', 'is', null)
     .is('clock_out', null)
@@ -35,7 +35,7 @@ export async function run() {
   for (const rec of recordsRaw) {
     if (notifiedSet.has(rec.user_id)) continue
     const profile = rec.user_profiles
-    if (profile?.exclude_from_reminders || !profile?.email) continue
+    if (!profile?.email) continue
     const name = profile.full_name || profile.email
     const clockInIst = new Date(rec.clock_in).toLocaleTimeString('en-IN', {
       hour: '2-digit',
