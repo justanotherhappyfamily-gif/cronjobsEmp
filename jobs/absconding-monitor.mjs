@@ -98,7 +98,7 @@ export async function run() {
           .select('user_id, status')
           .in('status', ['pending', 'approved', 'completed'])
       : Promise.resolve({ data: [] }),
-    col.find({ status: 'open' }, { projection: { _id: 0 } }).toArray(),
+    col.find({ status: { $in: ['open', 'manager_flagged_absconding'] } }, { projection: { _id: 0 } }).toArray(),
   ])
 
   if (profilesRes.error || attendanceRes.error) {
@@ -242,6 +242,11 @@ export async function run() {
       continue
     }
 
+    // If manager already flagged absconding to HR, stop sending daily manager alerts
+    if (existingOpen?.status === 'manager_flagged_absconding') {
+      continue
+    }
+
     flaggedCount++
     const managerId = directManagerByUser.get(emp.id) ?? fallbackAdmin?.id ?? null
     const managerProfile = managerId ? profileById.get(managerId) ?? fallbackAdmin : fallbackAdmin
@@ -350,8 +355,8 @@ export async function run() {
             <div style="border: 1px solid #cbd5e1; border-top: none; padding: 18px; border-radius: 0 0 8px 8px;">
               <p>Hi ${escapeHtml(managerName || 'Manager')},</p>
               <p><strong>${escapeHtml(empName)}</strong> (${escapeHtml(emp.email)}${departmentName ? ` · ${escapeHtml(departmentName)}` : ''}) has been absent without leave or resignation for <strong>${streak.consecutiveAbsentDays} consecutive working days</strong> (${escapeHtml(recentDates)}).</p>
-              <p><a href="${escapeHtml(portalUrl)}/absconding" style="background: #dc2626; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: bold; display: inline-block;">Review &amp; Mark Absconding</a></p>
-              <p style="font-size: 12px; color: #64748b;">Sent daily until you mark the employee absconded, or they apply for leave, resign, or resume attendance.</p>
+              <p><a href="${escapeHtml(portalUrl)}/absconding" style="background: #dc2626; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: bold; display: inline-block;">Flag Absconding &amp; Escalate to HR</a></p>
+              <p style="font-size: 12px; color: #64748b;">Sent daily until you flag absconding to HR, or the employee applies for leave, resigns, or resumes attendance.</p>
             </div>
           </div>
         `,
