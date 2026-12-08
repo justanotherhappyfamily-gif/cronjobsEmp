@@ -19,7 +19,12 @@ export async function run() {
     .eq('is_active', true)
     .not('birthday', 'is', null)
 
-  if (error) throw new Error(error.message)
+  if (error) {
+    if (error.message?.includes('does not exist')) {
+      return { date: todayIst, sent: 0, skipped: 'user_profiles.birthday column not configured yet' }
+    }
+    throw new Error(error.message)
+  }
 
   const todayBirthdays = (users ?? []).filter((u) => {
     const p = String(u.birthday || '').split('-')
