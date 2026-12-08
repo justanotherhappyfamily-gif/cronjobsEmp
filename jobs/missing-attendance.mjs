@@ -47,7 +47,7 @@ export async function run() {
       supabase.from('attendance').select('user_id, clock_in, status').eq('work_date', today).in('user_id', workingIds),
       supabase.from('leave_requests').select('user_id').in('status', ['pending', 'approved']).lte('start_date', today).gte('end_date', today).in('user_id', workingIds),
       supabase.from('wfh_records').select('user_id').eq('wfh_date', today).in('user_id', workingIds),
-      supabase.from('calendar_events').select('user_id').in('event_type', ['leave', 'holiday']).lte('event_date', today).gte('event_end_date', today).in('user_id', workingIds),
+      supabase.from('calendar_events').select('user_id').in('event_type', ['leave', 'holiday']).lte('event_date', today).or(`event_end_date.gte.${today},and(event_end_date.is.null,event_date.eq.${today})`).in('user_id', workingIds),
     ])
 
   const accounted = new Set([

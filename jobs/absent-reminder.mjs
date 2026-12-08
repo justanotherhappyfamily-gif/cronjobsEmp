@@ -63,7 +63,7 @@ export async function run() {
         .select('user_id')
         .in('event_type', ['leave', 'holiday'])
         .lte('event_date', today)
-        .gte('event_end_date', today)
+        .or(`event_end_date.gte.${today},and(event_end_date.is.null,event_date.eq.${today})`)
         .in('user_id', workingIds),
     ])
 
