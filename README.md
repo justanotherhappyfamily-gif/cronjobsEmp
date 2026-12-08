@@ -24,7 +24,7 @@ CRON_SECRET=your_vercel_cron_secret_here
 | `forgotten-clockout.yml` | `/api/cron/forgotten-clockout` | 8:15 PM IST (Mon–Sat) |
 | `stretch-reminder.yml` | `/api/cron/stretch-reminder` | 12:30 PM & 4:00 PM IST (Mon–Sat) |
 | `birthday-reminder.yml` | `/api/cron/birthday-reminder` | 9:00 AM IST (Daily) |
-| `diary-reminders.yml` | `/api/cron/diary-reminders` | 8:30 AM IST (Daily) |
+| `absconding-monitor.yml` | `/api/cron/absconding-monitor` | 9:30 PM IST (Daily) |
 | `it-ticket-cleanup.yml` | `/api/cron/it-ticket-cleanup` | 2:00 AM IST (Daily) |
 | `leave-accrual.yml` | `/api/cron/leave-accrual` | 1st of month (00:10 UTC) |
 | `year-end-rollover.yml` | `/api/cron/year-end-rollover` | Jan 1 (00:05 UTC) |
