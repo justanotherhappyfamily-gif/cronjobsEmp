@@ -10,7 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run year-end-rollover cron
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --omit=dev
+      - name: Run year-end-rollover directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
-        run: bash scripts/run-cron.sh year-end-rollover
+        run: node run-job.mjs year-end-rollover

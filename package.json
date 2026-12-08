@@ -1,0 +1,14 @@
+{
+  "name": "cronjobs-emp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "run-job": "node run-job.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "mongodb": "^6.15.0",
+    "nodemailer": "^6.10.0"
+  }
+}

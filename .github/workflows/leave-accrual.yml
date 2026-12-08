@@ -10,7 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run leave-accrual cron
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --omit=dev
+      - name: Run leave-accrual directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
-        run: bash scripts/run-cron.sh leave-accrual
+        run: node run-job.mjs leave-accrual

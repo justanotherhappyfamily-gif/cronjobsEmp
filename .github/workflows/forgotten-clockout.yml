@@ -10,7 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run forgotten-clockout cron
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --omit=dev
+      - name: Run forgotten-clockout directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
-        run: bash scripts/run-cron.sh forgotten-clockout
+        run: node run-job.mjs forgotten-clockout
