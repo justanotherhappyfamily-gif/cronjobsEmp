@@ -1,0 +1,16 @@
+name: Missing Attendance
+
+on:
+  schedule:
+    - cron: '30 14 * * 1-6'   # 8:00 PM IST Mon–Sat
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run missing-attendance cron
+        env:
+          ENV_VAR: ${{ secrets.ENV_VAR }}
+        run: bash scripts/run-cron.sh missing-attendance

@@ -1,0 +1,16 @@
+name: IT Ticket Cleanup
+
+on:
+  schedule:
+    - cron: '30 20 * * *'   # 2:00 AM IST Daily
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run it-ticket-cleanup cron
+        env:
+          ENV_VAR: ${{ secrets.ENV_VAR }}
+        run: bash scripts/run-cron.sh it-ticket-cleanup

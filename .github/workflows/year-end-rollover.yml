@@ -1,0 +1,16 @@
+name: Year-End Leave Rollover
+
+on:
+  schedule:
+    - cron: '5 0 1 1 *'   # Jan 1 (00:05 UTC)
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run year-end-rollover cron
+        env:
+          ENV_VAR: ${{ secrets.ENV_VAR }}
+        run: bash scripts/run-cron.sh year-end-rollover

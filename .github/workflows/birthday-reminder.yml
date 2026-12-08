@@ -1,0 +1,16 @@
+name: Birthday Reminder
+
+on:
+  schedule:
+    - cron: '30 3 * * *'   # 9:00 AM IST Daily
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run birthday-reminder cron
+        env:
+          ENV_VAR: ${{ secrets.ENV_VAR }}
+        run: bash scripts/run-cron.sh birthday-reminder

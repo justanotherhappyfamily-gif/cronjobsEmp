@@ -1,0 +1,17 @@
+name: Stretch Reminder
+
+on:
+  schedule:
+    - cron: '0 7 * * 1-6'    # 12:30 PM IST Mon–Sat
+    - cron: '30 10 * * 1-6'  # 4:00 PM IST Mon–Sat
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run stretch-reminder cron
+        env:
+          ENV_VAR: ${{ secrets.ENV_VAR }}
+        run: bash scripts/run-cron.sh stretch-reminder

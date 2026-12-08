@@ -1,0 +1,16 @@
+name: Leave Accrual
+
+on:
+  schedule:
+    - cron: '10 0 1 * *'   # 1st of every month (00:10 UTC)
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run leave-accrual cron
+        env:
+          ENV_VAR: ${{ secrets.ENV_VAR }}
+        run: bash scripts/run-cron.sh leave-accrual
