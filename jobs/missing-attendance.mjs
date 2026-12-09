@@ -1,7 +1,10 @@
-import { escapeHtml, getEmailFlags, getIstDateString, getPortalUrl, getSupabase1, sendEmail } from '../lib/env.mjs'
+import { checkIstWindow, escapeHtml, getEmailFlags, getIstDateString, getPortalUrl, getSupabase1, sendEmail } from '../lib/env.mjs'
 import { getWeekdayCode } from '../lib/absconding-engine.mjs'
 
 export async function run() {
+  const win = checkIstWindow('missing-attendance', 19, 23.5)
+  if (!win.allowed) return { skipped: win.reason, sent: 0 }
+
   const flags = await getEmailFlags()
   if (!flags.email_missing_attendance) {
     return { skipped: 'email_missing_attendance flag is off' }

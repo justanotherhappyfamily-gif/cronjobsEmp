@@ -1,9 +1,19 @@
 name: Leave Accrual
 
+# Triggered externally at exact IST time via cron-job.org (POST workflow_dispatch)
+# Recommended schedule (Asia/Kolkata): 5:40 AM on the 1st of every month
 on:
-  schedule:
-    - cron: '10 0 1 * *'   # 1st of every month (00:10 UTC)
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force manual run'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cronjobs-emp-leave-accrual
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -18,4 +28,5 @@ jobs:
       - name: Run leave-accrual directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: node run-job.mjs leave-accrual

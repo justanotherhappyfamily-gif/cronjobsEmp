@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  checkIstWindow,
   escapeHtml,
   getIstDateString,
   getMongoDb,
@@ -37,6 +38,9 @@ async function nextMisconductCode(db) {
 }
 
 export async function run() {
+  const win = checkIstWindow('absconding-monitor', 20, 23.95)
+  if (!win.allowed) return { skipped: win.reason, alertsSent: 0 }
+
   const supabase = getSupabase1()
   const sb2 = getSupabase2()
   const db = await getMongoDb()

@@ -1,9 +1,19 @@
 name: Absconding & Misconduct Monitor
 
+# Triggered externally at exact IST time via cron-job.org (POST workflow_dispatch)
+# Recommended schedule (Asia/Kolkata): 9:30 PM Daily
 on:
-  schedule:
-    - cron: '0 16 * * *'   # 9:30 PM IST Daily (16:00 UTC)
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Bypass IST time-window guard (for manual testing)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cronjobs-emp-absconding-monitor
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -18,4 +28,5 @@ jobs:
       - name: Run absconding-monitor directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: node run-job.mjs absconding-monitor

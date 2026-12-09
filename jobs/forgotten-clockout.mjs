@@ -1,6 +1,9 @@
-import { escapeHtml, getEmailFlags, getIstDateString, getSupabase1, sendEmail } from '../lib/env.mjs'
+import { checkIstWindow, escapeHtml, getEmailFlags, getIstDateString, getSupabase1, sendEmail } from '../lib/env.mjs'
 
 export async function run() {
+  const win = checkIstWindow('forgotten-clockout', 19.5, 23.5)
+  if (!win.allowed) return { skipped: win.reason, sent: 0 }
+
   const flags = await getEmailFlags()
   if (!flags.email_forgotten_clockout) {
     return { skipped: 'email_forgotten_clockout flag is off' }

@@ -1,10 +1,19 @@
 name: Stretch Reminder
 
+# Triggered externally at exact IST time via cron-job.org (POST workflow_dispatch)
+# Recommended schedules (Asia/Kolkata): 12:30 PM & 4:00 PM Mon-Sat
 on:
-  schedule:
-    - cron: '0 7 * * 1-6'    # 12:30 PM IST Mon–Sat
-    - cron: '30 10 * * 1-6'  # 4:00 PM IST Mon–Sat
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Bypass IST time-window guard (for manual testing)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cronjobs-emp-stretch-reminder
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -19,4 +28,5 @@ jobs:
       - name: Run stretch-reminder directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: node run-job.mjs stretch-reminder

@@ -1,9 +1,19 @@
 name: Absent Reminder
 
+# Triggered externally at exact IST time via cron-job.org (POST workflow_dispatch)
+# Recommended schedule (Asia/Kolkata): 10:30 AM Mon-Sat
 on:
-  schedule:
-    - cron: '0 5 * * 1-6'   # 10:30 AM IST Mon–Sat
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Bypass IST time-window guard (for manual testing)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cronjobs-emp-absent-reminder
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -18,4 +28,5 @@ jobs:
       - name: Run absent-reminder directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: node run-job.mjs absent-reminder

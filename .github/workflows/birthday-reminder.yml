@@ -1,9 +1,19 @@
 name: Birthday Reminder
 
+# Triggered externally at exact IST time via cron-job.org (POST workflow_dispatch)
+# Recommended schedule (Asia/Kolkata): 9:00 AM Daily
 on:
-  schedule:
-    - cron: '30 3 * * *'   # 9:00 AM IST Daily
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Bypass IST time-window guard (for manual testing)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cronjobs-emp-birthday-reminder
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -18,4 +28,5 @@ jobs:
       - name: Run birthday-reminder directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: node run-job.mjs birthday-reminder

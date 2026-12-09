@@ -1,4 +1,4 @@
-import { escapeHtml, getPortalUrl, getSupabase1, sendEmail } from '../lib/env.mjs'
+import { checkIstWindow, escapeHtml, getPortalUrl, getSupabase1, sendEmail } from '../lib/env.mjs'
 
 const STRETCH_TIPS = [
   { title: 'Neck Roll', desc: 'Roll your head gently from side to side — hold 5 seconds each side.' },
@@ -10,6 +10,9 @@ const STRETCH_TIPS = [
 ]
 
 export async function run() {
+  const win = checkIstWindow('stretch-reminder', 10.5, 18.5)
+  if (!win.allowed) return { skipped: win.reason, sent: 0 }
+
   const supabase = getSupabase1()
   const portalUrl = getPortalUrl()
 

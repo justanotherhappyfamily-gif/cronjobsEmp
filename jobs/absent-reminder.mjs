@@ -1,7 +1,10 @@
-import { escapeHtml, getEmailFlags, getIstDateString, getPortalUrl, getSupabase1, sendEmail } from '../lib/env.mjs'
+import { checkIstWindow, escapeHtml, getEmailFlags, getIstDateString, getPortalUrl, getSupabase1, sendEmail } from '../lib/env.mjs'
 import { getWeekdayCode } from '../lib/absconding-engine.mjs'
 
 export async function run() {
+  const win = checkIstWindow('absent-reminder', 9.5, 13)
+  if (!win.allowed) return { skipped: win.reason, sent: 0 }
+
   const flags = await getEmailFlags()
   if (!flags.email_absent_reminder) {
     return { skipped: 'email_absent_reminder flag is off' }

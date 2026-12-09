@@ -1,4 +1,5 @@
 import {
+  checkIstWindow,
   escapeHtml,
   getEmailFlags,
   getIstDateString,
@@ -9,6 +10,9 @@ import {
 import { addUtcDays } from '../lib/absconding-engine.mjs'
 
 export async function run() {
+  const win = checkIstWindow('birthday-reminder', 8, 12)
+  if (!win.allowed) return { skipped: win.reason, sent: 0 }
+
   const flags = await getEmailFlags()
   if (!flags.email_birthday && !flags.email_birthday_self) {
     return { skipped: 'all birthday notifications disabled' }

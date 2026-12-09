@@ -1,9 +1,19 @@
 name: Missing Attendance
 
+# Triggered externally at exact IST time via cron-job.org (POST workflow_dispatch)
+# Recommended schedule (Asia/Kolkata): 8:00 PM Mon-Sat
 on:
-  schedule:
-    - cron: '30 14 * * 1-6'   # 8:00 PM IST Mon–Sat
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Bypass IST time-window guard (for manual testing)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cronjobs-emp-missing-attendance
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -18,4 +28,5 @@ jobs:
       - name: Run missing-attendance directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: node run-job.mjs missing-attendance

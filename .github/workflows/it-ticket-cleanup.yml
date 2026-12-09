@@ -1,9 +1,19 @@
 name: IT Ticket Cleanup
 
+# Triggered externally at exact IST time via cron-job.org (POST workflow_dispatch)
+# Recommended schedule (Asia/Kolkata): 2:00 AM Daily
 on:
-  schedule:
-    - cron: '30 20 * * *'   # 2:00 AM IST Daily
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force manual run'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cronjobs-emp-it-ticket-cleanup
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -18,4 +28,5 @@ jobs:
       - name: Run it-ticket-cleanup directly
         env:
           ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: node run-job.mjs it-ticket-cleanup
