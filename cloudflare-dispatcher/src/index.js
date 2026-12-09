@@ -1,0 +1,120 @@
+// ============================================================
+// Zivic Nexus HR Cron Dispatcher (Cloudflare Worker)
+// Exact-to-the-minute IST scheduler that triggers GitHub Actions
+// `workflow_dispatch` on `justanotherhappyfamily-gif/cronjobsEmp`.
+// Zero GitHub cron queue lag. Zero Vercel invocations.
+// ============================================================
+
+export const IST_SCHEDULES = [
+  // Daily & Mon-Sat HR Jobs (all times in Asia/Kolkata IST)
+  { workflow: 'it-ticket-cleanup.yml', hour: 2, minute: 0, daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
+  { workflow: 'year-end-rollover.yml', hour: 5, minute: 35, month: 1, dayOfMonth: 1 },
+  { workflow: 'leave-accrual.yml', hour: 5, minute: 40, dayOfMonth: 1 },
+  { workflow: 'birthday-reminder.yml', hour: 9, minute: 0, daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
+  { workflow: 'absent-reminder.yml', hour: 10, minute: 30, daysOfWeek: [1, 2, 3, 4, 5, 6] },
+  { workflow: 'stretch-reminder.yml', hour: 12, minute: 30, daysOfWeek: [1, 2, 3, 4, 5, 6] },
+  { workflow: 'stretch-reminder.yml', hour: 16, minute: 0, daysOfWeek: [1, 2, 3, 4, 5, 6] },
+  { workflow: 'missing-attendance.yml', hour: 20, minute: 0, daysOfWeek: [1, 2, 3, 4, 5, 6] },
+  { workflow: 'forgotten-clockout.yml', hour: 20, minute: 15, daysOfWeek: [1, 2, 3, 4, 5, 6] },
+  { workflow: 'absconding-monitor.yml', hour: 21, minute: 30, daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
+]
+
+export function getIstParts(date = new Date()) {
+  const ist = new Date(date.getTime() + 5.5 * 60 * 60 * 1000)
+  return {
+    year: ist.getUTCFullYear(),
+    month: ist.getUTCMonth() + 1, // 1..12
+    dayOfMonth: ist.getUTCDate(), // 1..31
+    dayOfWeek: ist.getUTCDay(), // 0=Sun .. 6=Sat
+    hour: ist.getUTCHours(), // 0..23
+    minute: ist.getUTCMinutes(), // 0..59
+    isoIst: `${ist.toISOString().slice(0, 16).replace('T', ' ')} IST`,
+  }
+}
+
+export function getMatchingWorkflows(date = new Date()) {
+  const now = getIstParts(date)
+  // Snap minute to nearest 5-minute tick (handles :00/:01 drift cleanly)
+  const bucketMin = Math.floor(now.minute / 5) * 5
+
+  return IST_SCHEDULES.filter((s) => {
+    if (s.hour !== now.hour || s.minute !== bucketMin) return false
+    if (s.month !== undefined && s.month !== now.month) return false
+    if (s.dayOfMonth !== undefined && s.dayOfMonth !== now.dayOfMonth) return false
+    if (s.daysOfWeek !== undefined && !s.daysOfWeek.includes(now.dayOfWeek)) return false
+    return true
+  }).map((s) => s.workflow)
+}
+
+async function dispatchWorkflow(env, workflowFile) {
+  const owner = env.GITHUB_OWNER || 'justanotherhappyfamily-gif'
+  const repo = env.GITHUB_REPO || 'cronjobsEmp'
+  const ref = env.GITHUB_REF || 'main'
+  const token = env.GH_DISPATCH_TOKEN
+
+  if (!token) {
+    throw new Error('Missing GH_DISPATCH_TOKEN secret in Cloudflare Worker')
+  }
+
+  const url = `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflowFile}/dispatches`
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+      'User-Agent': 'zivic-hr-cron-dispatcher',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    body: JSON.stringify({ ref }),
+  })
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '')
+    throw new Error(`GitHub dispatch ${workflowFile} failed (${res.status}): ${errText}`)
+  }
+
+  return { workflow: workflowFile, status: res.status }
+}
+
+export default {
+  async scheduled(controller, env, ctx) {
+    const tickDate = new Date(controller.scheduledTime || Date.now())
+    const ist = getIstParts(tickDate)
+    const workflows = getMatchingWorkflows(tickDate)
+
+    if (workflows.length === 0) {
+      return
+    }
+
+    ctx.waitUntil(
+      Promise.all(
+        workflows.map(async (wf) => {
+          try {
+            const res = await dispatchWorkflow(env, wf)
+            console.log(`[dispatcher] ${ist.isoIst} -> triggered ${wf} (HTTP ${res.status})`)
+          } catch (err) {
+            console.error(`[dispatcher] ${ist.isoIst} -> FAILED ${wf}:`, err?.message || err)
+          }
+        })
+      )
+    )
+  },
+
+  async fetch() {
+    const ist = getIstParts(new Date())
+    return new Response(
+      JSON.stringify(
+        {
+          service: 'zivic-hr-cron-dispatcher',
+          status: 'ok',
+          currentIst: ist.isoIst,
+          schedulesCount: IST_SCHEDULES.length,
+        },
+        null,
+        2
+      ),
+      { headers: { 'Content-Type': 'application/json' } }
+    )
+  },
+}

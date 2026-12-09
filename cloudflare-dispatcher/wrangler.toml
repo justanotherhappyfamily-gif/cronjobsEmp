@@ -1,0 +1,13 @@
+name = "zivic-hr-cron-dispatcher"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[triggers]
+# Single free-tier cron trigger (288 runs/day out of 100,000 free/day).
+# Matches all 10 exact IST schedules (:00, :15, :30, :35, :40) with zero 5-trigger limit issues.
+crons = ["*/5 * * * *"]
+
+[vars]
+GITHUB_OWNER = "justanotherhappyfamily-gif"
+GITHUB_REPO = "cronjobsEmp"
+GITHUB_REF = "main"
