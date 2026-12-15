@@ -33,8 +33,9 @@ export function getIstParts(date = new Date()) {
 }
 
 export function getMatchingWorkflows(date = new Date()) {
-  const now = getIstParts(date)
-  // Snap minute to nearest 5-minute tick (handles :00/:01 drift cleanly)
+  // Snap to nearest 5-minute tick (+2.5m before flooring handles :29:59 -> :30:00 cleanly)
+  const snapped = new Date(date.getTime() + 150 * 1000)
+  const now = getIstParts(snapped)
   const bucketMin = Math.floor(now.minute / 5) * 5
 
   return IST_SCHEDULES.filter((s) => {
@@ -77,11 +78,23 @@ async function dispatchWorkflow(env, workflowFile) {
   return { workflow: workflowFile, status: res.status }
 }
 
+let lastCronTelemetry = {
+  lastTickIst: null,
+  matchedWorkflows: [],
+  results: [],
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     const tickDate = new Date(controller.scheduledTime || Date.now())
     const ist = getIstParts(tickDate)
     const workflows = getMatchingWorkflows(tickDate)
+
+    lastCronTelemetry = {
+      lastTickIst: ist.isoIst,
+      matchedWorkflows: workflows,
+      results: [],
+    }
 
     if (workflows.length === 0) {
       return
@@ -92,9 +105,12 @@ export default {
         workflows.map(async (wf) => {
           try {
             const res = await dispatchWorkflow(env, wf)
+            lastCronTelemetry.results.push({ workflow: wf, ok: true, status: res.status })
             console.log(`[dispatcher] ${ist.isoIst} -> triggered ${wf} (HTTP ${res.status})`)
           } catch (err) {
-            console.error(`[dispatcher] ${ist.isoIst} -> FAILED ${wf}:`, err?.message || err)
+            const msg = err?.message || String(err)
+            lastCronTelemetry.results.push({ workflow: wf, ok: false, error: msg })
+            console.error(`[dispatcher] ${ist.isoIst} -> FAILED ${wf}:`, msg)
           }
         })
       )
@@ -110,6 +126,7 @@ export default {
           status: 'ok',
           currentIst: ist.isoIst,
           schedulesCount: IST_SCHEDULES.length,
+          lastCronTelemetry,
         },
         null,
         2
