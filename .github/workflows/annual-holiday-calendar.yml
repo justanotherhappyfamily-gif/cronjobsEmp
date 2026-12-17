@@ -1,0 +1,37 @@
+name: Annual Holiday Calendar Mailer
+
+# Triggered automatically on January 1st at 9:00 AM IST by Cloudflare Worker zivic-hr-cron-dispatcher
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force manual run'
+        required: false
+        default: false
+        type: boolean
+      target_year:
+        description: 'Optional override year (e.g. 2027)'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: cronjobs-emp-annual-holiday-calendar
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --omit=dev
+      - name: Send annual holiday calendar to all active employees
+        env:
+          ENV_VAR: ${{ secrets.ENV_VAR }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
+          TARGET_YEAR: ${{ inputs.target_year || '' }}
+        run: node run-job.mjs annual-holiday-calendar

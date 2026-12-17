@@ -9,6 +9,7 @@ export const IST_SCHEDULES = [
   // Daily & Mon-Sat HR Jobs (all times in Asia/Kolkata IST)
   { workflow: 'it-ticket-cleanup.yml', hour: 2, minute: 0, daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
   { workflow: 'year-end-rollover.yml', hour: 5, minute: 35, month: 1, dayOfMonth: 1 },
+  { workflow: 'annual-holiday-calendar.yml', hour: 9, minute: 0, month: 1, dayOfMonth: 1 },
   { workflow: 'leave-accrual.yml', hour: 5, minute: 40, dayOfMonth: 1 },
   { workflow: 'birthday-reminder.yml', hour: 9, minute: 0, daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
   { workflow: 'absent-reminder.yml', hour: 10, minute: 30, daysOfWeek: [1, 2, 3, 4, 5, 6] },
@@ -51,7 +52,7 @@ async function dispatchWorkflow(env, workflowFile) {
   const owner = env.GITHUB_OWNER || 'justanotherhappyfamily-gif'
   const repo = env.GITHUB_REPO || 'cronjobsEmp'
   const ref = env.GITHUB_REF || 'main'
-  const token = env.GH_DISPATCH_TOKEN
+  const token = String(env.GH_DISPATCH_TOKEN || '').trim()
 
   if (!token) {
     throw new Error('Missing GH_DISPATCH_TOKEN secret in Cloudflare Worker')
@@ -117,8 +118,32 @@ export default {
     )
   },
 
-  async fetch() {
+  async fetch(request, env) {
     const ist = getIstParts(new Date())
+    const url = new URL(request.url)
+
+    let githubAuthCheck = undefined
+    if (url.searchParams.get('checkAuth') === '1') {
+      const owner = env.GITHUB_OWNER || 'justanotherhappyfamily-gif'
+      const repo = env.GITHUB_REPO || 'cronjobsEmp'
+      const token = String(env.GH_DISPATCH_TOKEN || '').trim()
+      if (!token) {
+        githubAuthCheck = { ok: false, error: 'Missing GH_DISPATCH_TOKEN' }
+      } else {
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'User-Agent': 'zivic-hr-cron-dispatcher',
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
+        })
+        const scopes = res.headers.get('x-oauth-scopes')
+        const bodyText = res.ok ? 'ok' : (await res.text().catch(() => '')).slice(0, 300)
+        githubAuthCheck = { ok: res.ok, status: res.status, scopes, detail: bodyText }
+      }
+    }
+
     return new Response(
       JSON.stringify(
         {
@@ -127,6 +152,7 @@ export default {
           currentIst: ist.isoIst,
           schedulesCount: IST_SCHEDULES.length,
           lastCronTelemetry,
+          githubAuthCheck,
         },
         null,
         2
